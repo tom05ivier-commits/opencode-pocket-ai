@@ -12,7 +12,8 @@ AGENTS.md                                     project instructions, loaded autom
 .opencode/
 ├── agents/
 │   ├── reviewer.md                           read-only subagent: correctness/security/tests
-│   └── security-auditor.md                   read-only subagent: secrets, malware indicators, firewall/network exposure
+│   ├── security-auditor.md                   read-only subagent: secrets, malware indicators, firewall/network exposure
+│   └── owner-ceo.md                          consultative Owner/CEO profile (no authority, read-only)
 ├── commands/
 │   ├── review.md                             /review <target>
 │   └── audit.md                              /audit <target>
