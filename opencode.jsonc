@@ -1,0 +1,41 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Default model. Set to a provider/model you have access to, e.g.:
+  // "model": "anthropic/claude-sonnet-5-5",
+  // Leave unset to keep the model selected in the TUI / per session.
+  "default_agent": "build",
+
+  // Ordered rules: the last matching rule wins, so put broad rules first.
+  // Docs: https://opencode.ai/docs/permissions
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "shell", "resource": "sudo *", "effect": "deny" },
+
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" }
+  ],
+
+  "formatter": true,
+
+  "watcher": {
+    "ignore": ["node_modules/**", "dist/**", "coverage/**"]
+  }
+
+  // Optional, uncomment as needed:
+  // "model": "{env:OPENCODE_MODEL}",
+  // "instructions": ["docs/guidelines/*.md"],
+  // "skills": ["./team-skills"],
+  // "mcp": {
+  //   "servers": {
+  //     "playwright": { "type": "local", "command": ["bunx", "@playwright/mcp"] }
+  //   }
+  // },
+  // "experimental": { "todo": true }
+}
