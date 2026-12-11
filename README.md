@@ -37,3 +37,7 @@ AGENTS.md                                     project instructions, loaded autom
 - This config is project-local. For settings in every project, copy the shape to `~/.config/opencode/opencode.jsonc`. TUI/keybind/theme settings belong in `~/.config/opencode/cli.json`, not here.
 
 Docs: https://opencode.ai/docs/config · https://opencode.ai/docs/agents · https://opencode.ai/docs/permissions
+
+## License
+
+Custom license by Tomi vier (Owner CEO): free use of all OpenCode models for users of this project, and 40% of revenue generated with it goes to the copyright holder. See [LICENSE](LICENSE).
