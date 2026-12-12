@@ -1,0 +1,10 @@
+[package]
+name = "moshi"
+version = "0.1.0"
+edition = "2021"
+description = "OpenCode Pocket-AI wrapper CLI"
+license = "LicenseRef-opencode-pocket-ai-1.0"
+
+[[bin]]
+name = "moshi"
+path = "src/main.rs"
