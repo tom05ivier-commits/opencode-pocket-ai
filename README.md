@@ -20,6 +20,7 @@ AGENTS.md                                     project instructions, loaded autom
 └── skills/
     └── opencode-native/
         └── SKILL.md                          how agents should edit native V2 config
+moshi/                                        Rust wrapper CLI for this project (see moshi/README.md)
 ```
 
 ## Use it
@@ -38,6 +39,17 @@ AGENTS.md                                     project instructions, loaded autom
 - This config is project-local. For settings in every project, copy the shape to `~/.config/opencode/opencode.jsonc`. TUI/keybind/theme settings belong in `~/.config/opencode/cli.json`, not here.
 
 Docs: https://opencode.ai/docs/config · https://opencode.ai/docs/agents · https://opencode.ai/docs/permissions
+
+## moshi CLI
+
+`moshi` is a dependency-free Rust CLI wrapping `opencode` with this project's agents:
+
+```sh
+cargo install --path moshi
+moshi            # auto mode
+moshi review .   # reviewer agent
+moshi audit .    # security-auditor agent
+```
 
 ## License
 
