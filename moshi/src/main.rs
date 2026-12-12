@@ -8,6 +8,7 @@ const HELP: &str = "\
 moshi - OpenCode Pocket-AI wrapper
 
 USAGE:
+  moshi                          auto mode: pick the agent from the prompt
   moshi <prompt...>              run a prompt with the default agent
   moshi run <prompt...> [--agent <id>] [--model <provider/model>] [--auto] [--json]
   moshi review [target]          read-only review with the reviewer agent
@@ -25,10 +26,7 @@ ENV:
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     match args.first().map(String::as_str) {
-        None => {
-            print!("{HELP}");
-            ExitCode::SUCCESS
-        }
+        None => cmd_auto(&[]),
         Some("help") | Some("--help") | Some("-h") => {
             print!("{HELP}");
             ExitCode::SUCCESS
