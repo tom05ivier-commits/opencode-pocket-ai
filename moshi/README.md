@@ -16,6 +16,7 @@ Or run it directly with `cargo run --manifest-path moshi/Cargo.toml -- <args>`.
 ## Usage
 
 ```text
+moshi                          auto mode: pick the agent from the prompt
 moshi <prompt...>              run a prompt with the default agent
 moshi run <prompt...> [--agent <id>] [--model <provider/model>] [--auto] [--json]
 moshi review [target]          read-only review with the reviewer agent
