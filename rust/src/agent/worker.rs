@@ -19,7 +19,7 @@ use crate::logger::{info, warn};
 use crate::metrics::metrics;
 use crate::store::audit::record_audit;
 use crate::store::tasks::{claim_task, complete_task, fail_task, heartbeat_task};
-use crate::types::{Json, JsonObject, Task};
+use crate::types::{JsonObject, Task};
 
 pub type WorkerFut = Pin<Box<dyn Future<Output = Result<Value, String>> + Send>>;
 pub type TaskHandler = Arc<dyn Fn(Task, WorkerCtx) -> WorkerFut + Send + Sync>;
