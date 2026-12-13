@@ -93,7 +93,7 @@ impl Metrics {
     pub fn render_prometheus(&self) -> String {
         let mut out: Vec<String> = Vec::new();
         let mut emitted: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-        let mut emit_meta = |key: &str, out: &mut Vec<String>, emitted: &mut std::collections::BTreeSet<String>| {
+        let emit_meta = |key: &str, out: &mut Vec<String>, emitted: &mut std::collections::BTreeSet<String>| {
             let base = key.split('{').next().unwrap_or(key);
             if emitted.contains(base) {
                 return;
