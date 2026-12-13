@@ -88,7 +88,7 @@ pub fn enqueue_task(input: EnqueueTaskInput) -> anyhow::Result<Task> {
             params![
                 id,
                 kind,
-                input.payload.clone().unwrap_or_default().to_string(),
+                Value::Object(input.payload.clone().unwrap_or_default()).to_string(),
                 input.priority.unwrap_or(0),
                 input.max_attempts.unwrap_or(5),
                 run_at,
