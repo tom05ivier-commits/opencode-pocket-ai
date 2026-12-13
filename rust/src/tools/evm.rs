@@ -59,7 +59,8 @@ fn encode_uint(value: &str, bits: u32) -> Result<String, String> {
 pub fn encode_abi_value(abi_type: &str, value: &Value) -> Result<String, String> {
     match abi_type {
         "address" => {
-            let a = strip0x(&value_str(value));
+            let raw = value_str(value);
+            let a = strip0x(&raw);
             if a.len() != 40 || !a.chars().all(|c| c.is_ascii_hexdigit()) {
                 return Err(format!("invalid address: {value}"));
             }
@@ -84,7 +85,8 @@ pub fn encode_abi_value(abi_type: &str, value: &Value) -> Result<String, String>
             encode_uint(&value_str(value), bits)
         }
         t if t.starts_with("bytes") && t.len() > 5 => {
-            let hex = strip0x(&value_str(value));
+            let raw = value_str(value);
+            let hex = strip0x(&raw);
             let mut out = hex.to_string();
             out.truncate(64);
             while out.len() < 64 {
