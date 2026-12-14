@@ -14,15 +14,19 @@ Options:
     --model NAME        model id (default: $OPENAI_MODEL or tom05-flash-free)
     --api-key KEY       bearer token (default: $OPENAI_API_KEY)
     --limit N           run only the first N tasks
+    --runs N            repeat the whole eval N times and report the mean
     --timeout SECONDS   per-request timeout
     --json-out PATH     write full results as JSON
 
 ## Task format
 
     {"id": "two-sum", "prompt": "Write ...", "tests": "assert two_sum([2,7], 9) == [0,1]"}
+    {"id": "rs-sum-even", "language": "rust", "prompt": "Write fn ...", "tests": "assert_eq!(...);"}
 
 The model is asked for code only. The runner extracts the largest fenced code
 block, appends the tests, and executes them in a subprocess with a timeout.
+Python tasks run with the running interpreter; Rust tasks are compiled with
+rustc (edition 2021) and executed, so rustc must be installed.
 
 ## Rules
 
