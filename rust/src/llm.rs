@@ -214,7 +214,7 @@ impl LlmClient {
                         return Err(LlmError::new(format!("LLM error: {message}")));
                     }
                     let choice = raw.get("choices").and_then(|c| c.get(0));
-                    let usage = raw
+                    let mut usage = raw
                         .get("usage")
                         .map(|u| LlmUsage {
                             prompt_tokens: u.get("prompt_tokens").and_then(Value::as_i64).unwrap_or(0),
@@ -222,6 +222,9 @@ impl LlmClient {
                             total_tokens: u.get("total_tokens").and_then(Value::as_i64).unwrap_or(0),
                         })
                         .unwrap_or_default();
+                    if usage.total_tokens == 0 {
+                        usage.total_tokens = usage.prompt_tokens + usage.completion_tokens;
+                    }
                     metrics().inc("agent_llm_tokens_total", &[("kind", "prompt")], usage.prompt_tokens as f64);
                     metrics().inc("agent_llm_tokens_total", &[("kind", "completion")], usage.completion_tokens as f64);
 
