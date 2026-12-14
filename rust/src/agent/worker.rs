@@ -18,7 +18,7 @@ use uuid::Uuid;
 use crate::logger::{info, warn};
 use crate::metrics::metrics;
 use crate::store::audit::record_audit;
-use crate::store::tasks::{claim_task, complete_task, fail_task, heartbeat_task};
+use crate::store::tasks::{claim_task, complete_task, dead_letter_task, fail_task, heartbeat_task};
 use crate::types::{JsonObject, Task};
 
 pub type WorkerFut = Pin<Box<dyn Future<Output = Result<Value, String>> + Send>>;
@@ -141,17 +141,28 @@ async fn run_task(task: Task, lane_id: &str, handlers: &HashMap<String, TaskHand
         Some(handler) => {
             let ctx = WorkerCtx { signal: signal.clone(), worker_id: lane_id.to_string() };
             match handler(task.clone(), ctx).await {
-                Ok(result) => {
-                    let _ = complete_task(&task.id, result);
-                    metrics().inc("agent_tasks_total", &[("status", "succeeded"), ("kind", task.kind.as_str())], 1.0);
-                    metrics().observe("agent_task_duration_seconds", start.elapsed().as_secs_f64(), &[("kind", task.kind.as_str())]);
-                    let _ = record_audit(lane_id, "task.succeeded", &task.id, json!({ "kind": task.kind }));
-                    Ok(())
-                }
+                Ok(result) => match complete_task(&task.id, result) {
+                    Ok(_) => {
+                        metrics().inc("agent_tasks_total", &[("status", "succeeded"), ("kind", task.kind.as_str())], 1.0);
+                        metrics().observe("agent_task_duration_seconds", start.elapsed().as_secs_f64(), &[("kind", task.kind.as_str())]);
+                        let _ = record_audit(lane_id, "task.succeeded", &task.id, json!({ "kind": task.kind }));
+                        Ok(())
+                    }
+                    Err(err) => Err(format!("failed to complete task: {err}")),
+                },
                 Err(err) => Err(err),
             }
         }
-        None => Err(format!("no handler for task kind: {}", task.kind)),
+        None => {
+            let message = format!("no handler for task kind: {}", task.kind);
+            let after = dead_letter_task(&task.id, &message).ok().flatten();
+            let status = after.map(|t| t.status.as_str().to_string()).unwrap_or_else(|| "dead".into());
+            metrics().inc("agent_tasks_total", &[("status", status.as_str()), ("kind", task.kind.as_str())], 1.0);
+            let _ = record_audit(lane_id, "task.failed", &task.id, json!({ "kind": task.kind, "error": message, "status": status }));
+            warn("task dead-lettered", json!({ "taskId": task.id, "kind": task.kind, "error": message }));
+            heartbeat.abort();
+            return;
+        }
     };
 
     if let Err(message) = outcome {
