@@ -4,7 +4,7 @@
 //! Append-only audit log with a hash chain (tamper evidence).
 //! hash = sha256(prevHash || canonical(record)); verify with verify_audit_chain().
 
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -43,7 +43,8 @@ pub fn record_audit(actor: &str, action: &str, resource: &str, detail: Json) -> 
         let at = now_ms();
         let prev_hash: String = tx
             .query_row("SELECT hash FROM audit ORDER BY id DESC LIMIT 1", [], |r| r.get(0))
-            .unwrap_or_else(|_| GENESIS.to_string());
+            .optional()?
+            .unwrap_or_else(|| GENESIS.to_string());
         let body = serde_json::json!({ "at": at, "actor": actor, "action": action, "resource": resource, "detail": detail });
         let hash = sha256(&format!("{prev_hash}{}", canonical(&body)));
         let id: i64 = tx.query_row(
