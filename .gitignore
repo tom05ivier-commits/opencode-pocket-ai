@@ -6,3 +6,4 @@ coverage/
 !.env.example
 .DS_Store
 moshi/target/
+rust/target/
