@@ -9,7 +9,8 @@ pub mod memory;
 pub mod registry;
 pub mod sql;
 
-use crate::agent::guardrails::{GuardrailPolicy, RiskLevel};
+use crate::agent::guardrails::GuardrailPolicy;
+use crate::types::RiskLevel;
 use crate::config::Config;
 use crate::tools::registry::ToolRegistry;
 
