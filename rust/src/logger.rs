@@ -35,7 +35,7 @@ impl Level {
         match level {
             "trace" => Level::Trace,
             "debug" => Level::Debug,
-            "warn" => Level::Warn,
+            "warn" | "warning" => Level::Warn,
             "error" => Level::Error,
             "fatal" => Level::Fatal,
             _ => Level::Info,
