@@ -251,6 +251,23 @@ pub fn fail_task(id: &str, error: &str) -> anyhow::Result<Option<Task>> {
     })
 }
 
+/// Dead-letter a task immediately, without retrying.
+pub fn dead_letter_task(id: &str, error: &str) -> anyhow::Result<Option<Task>> {
+    with_tx(|tx| {
+        let now = now_ms();
+        let changed = tx.execute(
+            "UPDATE tasks SET status = 'dead', error = ?, lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
+            params![error, now, id],
+        )?;
+        if changed == 0 {
+            return Ok(None);
+        }
+        log_event(tx, id, "dead", &json!({ "error": error, "reason": "permanent" }), now)?;
+        append_event_in(tx, "task.dead", "tasks", &json!({ "taskId": id, "error": error }), now)?;
+        Ok(query_task(tx, id)?)
+    })
+}
+
 pub fn cancel_task(id: &str) -> anyhow::Result<Option<Task>> {
     with_tx(|tx| {
         let now = now_ms();
