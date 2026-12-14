@@ -231,18 +231,19 @@ pub fn fail_task(id: &str, error: &str) -> anyhow::Result<Option<Task>> {
             .query_row("SELECT attempts, max_attempts FROM tasks WHERE id = ?", params![id], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()?;
         let Some((attempts, max_attempts)) = current else { return Ok(None) };
+        let attempts = attempts + 1;
         if attempts < max_attempts {
             let run_at = now + backoff_ms(attempts, 500, 60_000);
             tx.execute(
-                "UPDATE tasks SET status = 'pending', error = ?, run_at = ?, lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
-                params![error, run_at, now, id],
+                "UPDATE tasks SET status = 'pending', attempts = ?, error = ?, run_at = ?, lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
+                params![attempts, error, run_at, now, id],
             )?;
             log_event(tx, id, "retry_scheduled", &json!({ "error": error, "runAt": run_at, "attempt": attempts }), now)?;
             append_event_in(tx, "task.retry_scheduled", "tasks", &json!({ "taskId": id, "error": error }), now)?;
         } else {
             tx.execute(
-                "UPDATE tasks SET status = 'dead', error = ?, lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
-                params![error, now, id],
+                "UPDATE tasks SET status = 'dead', attempts = ?, error = ?, lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
+                params![attempts, error, now, id],
             )?;
             log_event(tx, id, "dead", &json!({ "error": error, "attempts": attempts }), now)?;
             append_event_in(tx, "task.dead", "tasks", &json!({ "taskId": id, "error": error }), now)?;
@@ -317,17 +318,18 @@ pub fn reap_stalled() -> anyhow::Result<usize> {
         };
         let mut n = 0usize;
         for (id, attempts, max_attempts) in stalled {
+            let attempts = attempts + 1;
             let will_retry = attempts < max_attempts;
             if will_retry {
                 tx.execute(
-                    "UPDATE tasks SET status = 'pending', run_at = ?, lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
-                    params![now, now, id],
+                    "UPDATE tasks SET status = 'pending', attempts = ?, run_at = ?, lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
+                    params![attempts, now, now, id],
                 )?;
-                log_event(tx, &id, "reaped", &json!({ "willRetry": true }), now)?;
+                log_event(tx, &id, "reaped", &json!({ "willRetry": true, "attempts": attempts }), now)?;
             } else {
                 tx.execute(
-                    "UPDATE tasks SET status = 'dead', lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
-                    params![now, id],
+                    "UPDATE tasks SET status = 'dead', attempts = ?, lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE id = ?",
+                    params![attempts, now, id],
                 )?;
                 log_event(tx, &id, "dead", &json!({ "reason": "lease expired", "attempts": attempts }), now)?;
             }
