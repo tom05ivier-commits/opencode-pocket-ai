@@ -14,7 +14,7 @@ use ai_sol_opencode::logger::{info, set_log_level};
 use ai_sol_opencode::server::app::{build_server, AppState};
 use ai_sol_opencode::store::db;
 use ai_sol_opencode::tools::registry::deny_approvals;
-use ai_sol_opencode::types::AgentRunInput;
+use ai_sol_opencode::types::{AgentRunInput, AgentStatus};
 use serde_json::{json, Value};
 
 #[tokio::main]
@@ -73,6 +73,13 @@ async fn run() -> anyhow::Result<()> {
                     None,
                 )
                 .await;
+                if result.status != AgentStatus::Succeeded {
+                    return Err(format!(
+                        "agent {:?}: {}",
+                        result.status,
+                        result.error.clone().unwrap_or_else(|| "unknown error".to_string())
+                    ));
+                }
                 match serde_json::to_value(result) {
                     Ok(Value::Object(map)) => Ok(map),
                     Ok(_) => Err("agent result is not an object".to_string()),
