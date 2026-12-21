@@ -15,6 +15,8 @@ Options:
     --api-key KEY       bearer token (default: $OPENAI_API_KEY)
     --limit N           run only the first N tasks
     --runs N            repeat the whole eval N times and report the mean
+    --retries N         retries per task on request/bridge errors (default 2)
+    --only IDS          run only the given comma-separated task ids
     --timeout SECONDS   per-request timeout
     --json-out PATH     write full results as JSON
 
@@ -33,3 +35,6 @@ rustc (edition 2021) and executed, so rustc must be installed.
 - Never edit tasks to make a model pass; add new tasks instead.
 - Keep the eval set out of training data (see savant/dataset/README.md).
 - Report the measured pass@1, not the target.
+- Results flagged as infrastructure errors (endpoint or bridge failures) are not model
+  failures. The score stays strict (they count as failed attempts), but re-run them
+  with --only before drawing conclusions.
