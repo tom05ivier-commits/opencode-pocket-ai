@@ -100,6 +100,24 @@ def run_tests(code: str, tests: str, language: str, timeout: float) -> tuple[boo
     return run_python_tests(code, tests, timeout)
 
 
+def ask(args, prompt: str) -> tuple[str, bool]:
+    """Return (reply, infra_error). Retries transient request and bridge errors."""
+    last = ""
+    for attempt in range(max(1, args.retries + 1)):
+        try:
+            reply = chat(args.base_url, args.api_key, args.model, prompt, args.timeout)
+        except Exception as exc:  # noqa: BLE001
+            last = f"request failed: {type(exc).__name__}: {exc}"
+            time.sleep(min(2 * (attempt + 1), 5))
+            continue
+        if reply.lstrip().lower().startswith("[bridge error]"):
+            last = reply
+            time.sleep(min(2 * (attempt + 1), 5))
+            continue
+        return reply, False
+    return last, True
+
+
 def run_once(tasks: list[dict], args) -> tuple[list[dict], float]:
     results = []
     passed = 0
@@ -108,16 +126,19 @@ def run_once(tasks: list[dict], args) -> tuple[list[dict], float]:
         language = task.get("language", "python")
         instruction = "Answer with Rust code only" if language == "rust" else "Answer with Python code only"
         prompt = task["prompt"].strip() + f"\n\n{instruction}, in one fenced code block. Do not add a main function." if language == "rust" else task["prompt"].strip() + f"\n\n{instruction}, in one fenced code block."
-        try:
-            reply = chat(args.base_url, args.api_key, args.model, prompt, args.timeout)
-            code = extract_code(reply)
-            ok, output = run_tests(code, task["tests"], language, args.test_timeout)
-        except Exception as exc:  # noqa: BLE001
-            ok, output, code = False, f"request failed: {type(exc).__name__}: {exc}", ""
+        reply, infra = ask(args, prompt)
+        code = extract_code(reply)
+        if infra:
+            ok, output = False, reply
+        else:
+            try:
+                ok, output = run_tests(code, task["tests"], language, args.test_timeout)
+            except Exception as exc:  # noqa: BLE001
+                ok, output = False, f"test harness failed: {type(exc).__name__}: {exc}"
         elapsed = time.time() - started
         if ok:
             passed += 1
-        results.append({"id": task["id"], "language": language, "ok": ok, "seconds": round(elapsed, 2), "code": code, "output": output})
+        results.append({"id": task["id"], "language": language, "ok": ok, "infra": infra, "seconds": round(elapsed, 2), "code": code, "output": output})
         status = "PASS" if ok else "FAIL"
         detail = "" if ok else " -> " + (output.strip().splitlines() or [""])[-1][:160]
         print(f"{status} {task['id']} ({elapsed:.1f}s){detail}", flush=True)
@@ -134,12 +155,17 @@ def main() -> int:
     parser.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY"))
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--runs", type=int, default=1)
+    parser.add_argument("--retries", type=int, default=2)
+    parser.add_argument("--only", default="")
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument("--test-timeout", type=float, default=15.0)
     parser.add_argument("--json-out", default="")
     args = parser.parse_args()
 
     tasks = load_tasks(args.tasks)
+    if args.only:
+        wanted = {item.strip() for item in args.only.split(",") if item.strip()}
+        tasks = [task for task in tasks if task["id"] in wanted]
     if args.limit:
         tasks = tasks[: args.limit]
     if not tasks:
@@ -159,9 +185,14 @@ def main() -> int:
 
     mean = sum(run_scores) / len(run_scores)
     print(f"\nmean pass@1 over {runs} run(s) = {mean:.2f}")
+    infra_count = sum(1 for run in all_runs for result in run if result.get("infra"))
+    if infra_count:
+        infra_ids = sorted({result["id"] for run in all_runs for result in run if result.get("infra")})
+        print(f"note: {infra_count} task result(s) hit infrastructure errors (not model failures): {', '.join(infra_ids)}")
+        print(f"      rerun them with: --only {','.join(infra_ids)}")
     if args.json_out:
         with open(args.json_out, "w", encoding="utf-8") as handle:
-            json.dump({"model": args.model, "base_url": args.base_url, "runs": runs, "mean_pass_at_1": mean, "run_scores": run_scores, "results": all_runs}, handle, indent=2)
+            json.dump({"model": args.model, "base_url": args.base_url, "runs": runs, "mean_pass_at_1": mean, "run_scores": run_scores, "infra_errors": infra_count, "results": all_runs}, handle, indent=2)
         print(f"results written to {args.json_out}")
     return 0
 
