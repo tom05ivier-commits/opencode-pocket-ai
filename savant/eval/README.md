@@ -19,6 +19,8 @@ Options:
     --only IDS          run only the given comma-separated task ids
     --timeout SECONDS   per-request timeout
     --json-out PATH     write full results as JSON
+    --system-file PATH  send a markdown file as the system prompt
+                        (e.g. savant/BEHAVIOR.md) to measure the behavior contract
 
 ## Task format
 
