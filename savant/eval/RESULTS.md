@@ -12,5 +12,7 @@ Measured scores only. Never copy a target here.
 - 28/30 passed. The two failures (rs-binary-search, rs-parse-list) were infrastructure
   errors: the bridge replied "[bridge error] gagal" instead of code. They are not model
   failures, but they count as failed attempts in the strict score.
-- Re-run them with: python3 savant/eval/run_eval.py --only rs-binary-search,rs-parse-list
+- Re-run with: python3 savant/eval/run_eval.py --only rs-binary-search,rs-parse-list
+  Result: both PASS (1.00) once the endpoint was healthy, so all 30 tasks pass when infrastructure is up.
+- Strict score stays 0.93 for the record; do not replace it with the rerun number.
 - Small samples saturate quickly; use --runs 3 for a more stable number.
