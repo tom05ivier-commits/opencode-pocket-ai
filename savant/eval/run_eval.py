@@ -30,11 +30,15 @@ def load_tasks(path: str) -> list[dict]:
     return tasks
 
 
-def chat(base_url: str, api_key: str | None, model: str, prompt: str, timeout: float) -> str:
+def chat(base_url: str, api_key: str | None, model: str, prompt: str, timeout: float, system: str = "") -> str:
     url = base_url.rstrip("/") + "/chat/completions"
+    messages = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
     body = json.dumps({
         "model": model,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": messages,
         "temperature": 0,
     }).encode("utf-8")
     headers = {"Content-Type": "application/json"}
@@ -105,7 +109,7 @@ def ask(args, prompt: str) -> tuple[str, bool]:
     last = ""
     for attempt in range(max(1, args.retries + 1)):
         try:
-            reply = chat(args.base_url, args.api_key, args.model, prompt, args.timeout)
+            reply = chat(args.base_url, args.api_key, args.model, prompt, args.timeout, args.system_text)
         except Exception as exc:  # noqa: BLE001
             last = f"request failed: {type(exc).__name__}: {exc}"
             time.sleep(min(2 * (attempt + 1), 5))
@@ -160,7 +164,13 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument("--test-timeout", type=float, default=15.0)
     parser.add_argument("--json-out", default="")
+    parser.add_argument("--system-file", default="", help="Markdown file sent as the system prompt (e.g. savant/BEHAVIOR.md)")
     args = parser.parse_args()
+
+    args.system_text = ""
+    if args.system_file:
+        with open(args.system_file, encoding="utf-8") as handle:
+            args.system_text = handle.read().strip()
 
     tasks = load_tasks(args.tasks)
     if args.only:
@@ -192,7 +202,7 @@ def main() -> int:
         print(f"      rerun them with: --only {','.join(infra_ids)}")
     if args.json_out:
         with open(args.json_out, "w", encoding="utf-8") as handle:
-            json.dump({"model": args.model, "base_url": args.base_url, "runs": runs, "mean_pass_at_1": mean, "run_scores": run_scores, "infra_errors": infra_count, "results": all_runs}, handle, indent=2)
+            json.dump({"model": args.model, "base_url": args.base_url, "system_file": args.system_file, "runs": runs, "mean_pass_at_1": mean, "run_scores": run_scores, "infra_errors": infra_count, "results": all_runs}, handle, indent=2)
         print(f"results written to {args.json_out}")
     return 0
 
